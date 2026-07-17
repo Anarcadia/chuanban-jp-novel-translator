@@ -103,21 +103,20 @@ def check_chapter(project_path: str, chapter_num: int, check_type: str = "all"):
         print("  需要配置: 接入点, 密钥, 模型名")
         return
     
-    # 查找章节文件
-    source_pattern = f"*{chapter_num:03d}*.txt"
-    output_pattern = f"*{chapter_num:03d}*_translated.txt"
-    
-    source_files = list((project_dir / "source").glob(source_pattern))
-    output_files = list((project_dir / "output").glob(output_pattern))
-    
+    # 查找章节文件（支持 md 和 txt，兼容带/不带前导零）
+    source_files = []
+    output_files = []
+    for ext in ("md", "txt"):
+        source_files.extend((project_dir / "source").glob(f"*{chapter_num:03d}*.{ext}"))
+        output_files.extend((project_dir / "output").glob(f"*{chapter_num:03d}*_translated.{ext}"))
+
     if not source_files:
-        # 尝试不带前导零的模式
-        source_pattern = f"*{chapter_num}*.txt"
-        source_files = list((project_dir / "source").glob(source_pattern))
-    
+        for ext in ("md", "txt"):
+            source_files.extend((project_dir / "source").glob(f"*{chapter_num}*.{ext}"))
+
     if not output_files:
-        output_pattern = f"*{chapter_num}*_translated.txt"
-        output_files = list((project_dir / "output").glob(output_pattern))
+        for ext in ("md", "txt"):
+            output_files.extend((project_dir / "output").glob(f"*{chapter_num}*_translated.{ext}"))
     
     if not source_files or not output_files:
         print(f"✗ 找不到第{chapter_num}章的源文件或译文文件")

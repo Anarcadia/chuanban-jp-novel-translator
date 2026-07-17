@@ -115,11 +115,15 @@ def scan_chapters(project_path: str):
         print(f"✗ source目录不存在: {source_dir}")
         return
     
-    # 扫描章节文件（支持 txt 和 md）
-    chapter_files = sorted(list(source_dir.glob("*.txt")) + list(source_dir.glob("*.md")))
+    # 扫描章节文件（支持 txt/md/markdown）
+    chapter_files = sorted(
+        list(source_dir.glob("*.txt")) +
+        list(source_dir.glob("*.md")) +
+        list(source_dir.glob("*.markdown"))
+    )
 
     if not chapter_files:
-        print(f"✗ source目录中没有章节文件（txt/md）")
+        print(f"✗ source目录中没有章节文件（txt/md/markdown）")
         return
     
     print(f"✓ 发现 {len(chapter_files)} 个章节文件:")

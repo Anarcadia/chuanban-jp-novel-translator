@@ -39,11 +39,16 @@ EXPECTED_SCRIPTS = [
     "init_project.py",
     "init_review.py",
     "novel_splitter.py",
+    "prepare_source.py",
     "segment_analyzer.py",
     "merge_output.py",
     "batch_replace.py",
     "rollback.py",
     "external_api_check.py",
+    "create_epub.py",
+    "fix_epub.py",
+    "extract_covers.py",
+    "download_covers.py",
 ]
 
 EXPECTED_TEMPLATES = {

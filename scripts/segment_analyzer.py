@@ -259,7 +259,8 @@ class SegmentAnalyzer:
 
             # 设置下一段起点（考虑重叠）
             overlap_start = max(0, best_break - self.overlap_lines)
-            current_start = best_break if best_break >= len(lines) else overlap_start
+            next_start = best_break if best_break >= len(lines) else overlap_start
+            current_start = best_break if next_start <= current_start else next_start
 
             # 防止无限循环
             if current_start >= len(lines):

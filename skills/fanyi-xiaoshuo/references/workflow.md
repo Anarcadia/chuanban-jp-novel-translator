@@ -2,41 +2,66 @@
 
 ## 阶段一：项目初始化
 
-1. **创建项目目录**
-   ```bash
-   python3 {SCRIPTS_DIR}/init_project.py create "<项目路径>" "<项目名>" "<源语言>" "<目标语言>"
-   ```
+创建项目目录：
 
-2. **复制章节文件到 source/**
-   ```bash
-   cp -r {SOURCE_DIR}/{书名}/拆分/*.md <项目路径>/source/
-   ```
-
-3. **询问用户选择工作模式**：询问模式 / 全自动模式
-
-4. **扫描 source/ 目录，统计章节总数**
-
-5. **检查断点续传**
-   - 检查 `config/progress.yaml` 中的 `最后完成章节`
-   - 存在 → 询问用户是否继续
-   - 不存在 → 从头开始
-
-6. **可选：用户预设风格指南**写入 `config/summary.yaml`
-
-## 阶段 1.5：翻译单元分段（超长章节处理）
-
-**触发条件**：当章节平均 token 数显著超过目标（≥1.5 倍）时。
-
-**默认行为**：若无明确要求，按原章节长度翻译，不自动分段。
-
-**分段分析命令**：
 ```bash
-python3 {SCRIPTS_DIR}/segment_analyzer.py "<项目路径>" --save
+python3 {SCRIPTS_DIR}/init_project.py create "<项目路径>" "<项目名>" "日语" "中文"
 ```
 
-**参数**：`--target 3500` `--max 4500` `--min 1500` `--ratio 1.5` `--overlap 3`
+生成结构：
 
-**分段即章节原则**：分段后的翻译单元 = 实际输出章节结构，输出文件如 `001_a_translated.md`。
+```text
+{项目名}/
+├── config/
+│   ├── terms.yaml
+│   ├── term_notes.yaml
+│   ├── summary.yaml
+│   ├── progress.yaml
+│   └── segment_map.yaml
+├── source/
+├── output/
+├── review/
+├── polished/
+├── logs/
+└── final/
+```
+
+首次开始前确认：
+
+- 工作模式：询问模式 / 全自动模式
+- 风格指南：写入 `config/summary.yaml`
+- 是否已有断点：读取 `config/progress.yaml`
+
+## 阶段 1.2：准备源文件
+
+推荐用自动准备脚本读取原始小说文件：
+
+```bash
+python3 {SCRIPTS_DIR}/prepare_source.py "<项目路径>" "<小说文件>"
+```
+
+支持格式：
+
+- `.md`
+- `.markdown`
+- `.txt`
+- `.epub`
+
+脚本会自动抽取章节、估算章节长度、对超长章节实际拆分、写入 `source/`、更新 `config/progress.yaml`，并保存 `config/segment_map.yaml`。
+
+常用参数：
+
+```bash
+--target 3500 --max 4500 --min 1500 --ratio 1.5 --overlap 3 --overwrite
+```
+
+如果已经有切好的章节文件，也可以手动放入 `source/`。手动放入后可扫描：
+
+```bash
+python3 {SCRIPTS_DIR}/init_project.py scan "<项目路径>"
+```
+
+使用 `prepare_source.py` 时不需要再手动扫描，它会自动更新进度文件。
 
 ## 阶段二：翻译主循环（严格串行）
 
@@ -58,57 +83,58 @@ python3 {SCRIPTS_DIR}/segment_analyzer.py "<项目路径>" --save
 
 ### 启动 sub-agent
 
-使用 Task 工具启动 **单个** sub-agent：
+启动 sub-agent 前，主对话必须确保 worker 规则可达。Claude Code 中可直接要求执行 `fanyi-xiaoshuo-worker` skill；如果当前环境无法保证 sub-agent 能找到该 skill，就把 `skills/fanyi-xiaoshuo-worker/SKILL.md` 的全文直接粘贴进 prompt。
 
-```
+通用调用形式：
+
+```text
 Task(
+  description: "翻译第{章节号}章",
   subagent_type: "general-purpose",
   prompt: """
 执行 fanyi-xiaoshuo-worker skill。
 
-⚠️ 关键约束：完成所有步骤后，直接返回单行确认（✓ 第X章 完成 | 术语+N | 进度 X/总数），不要写任何报告、摘要、分析或说明。
+关键约束：正常完成后，直接返回单行确认（✓ 第X章 完成 | 术语+N | 进度 X/总数），不要写报告、摘要、分析或说明。只有遇到必须由用户决定的术语歧义时，才允许返回术语待定格式。
 
 参数:
 - 项目路径: {项目路径}
 - 章节号: {章节号}
 - 章节文件: {章节文件名}
-- 源语言: {源语言}
-- 目标语言: {目标语言}
-- 工作模式: {询问模式/全自动模式}
+- 源语言: 日语
+- 目标语言: 中文
+- 工作模式: 询问模式/全自动模式
+- 用户术语决策: 可选；重试章节时填写
 """,
   model: "sonnet"
 )
 ```
 
-⚠️ **禁止在此处并行调用多个 Task**
+⚠️ 禁止同时启动多个章节 sub-agent。
 
 ### 阻塞等待确认
 
-sub-agent 完成后返回简短确认：
-```
-✓ 第{X}章 翻译完成
-- 新增术语：{数量}
-- 术语决策：{数量}
+正常完成时返回：
+
+```text
+✓ 第{N}章 完成 | 术语+{X} | 进度 {N}/{总数}
 ```
 
-或返回询问（询问模式下）：
-```
-? 术语待定
-- 原文：xxx
-- 选项：A) xxx  B) xxx
+询问模式下遇到术语歧义时返回：
+
+```text
+? 第{N}章 术语待定
+原文：{术语} | 语境：{20字摘录}
+A) {译法A}  B) {译法B}
 ```
 
 ### 处理询问
 
-如 sub-agent 返回术语询问：
-1. 主对话向用户展示选项
-2. 用户选择后，恢复该 sub-agent 继续执行
+通用 Task/sub-agent 返回后通常已经结束，不能原地恢复同一个进程。正确做法：
 
-### 显示进度
-
-```
-[第 3/271 章] 第3章_猎人成了猎物 ✓ 完成
-```
+1. 主对话向用户展示选项。
+2. 用户选择后，将决策写入 `config/term_notes.yaml`，必要时同步写入 `config/terms.yaml`。
+3. 重新启动同一章节 sub-agent，并在 prompt 中加入“用户已决定：{原文} → {译文}，本章必须采用该译法”。
+4. 该章完成前不要进入下一章。
 
 ## 阶段 2.5：批次检查点
 
@@ -122,97 +148,48 @@ sub-agent 完成后返回简短确认：
 
 ## 阶段 2.6：术语清理提议
 
-**触发时机**：翻译完成第 10、20、30... 章时（每 10 章一次）
-
-**主进程行为**：
-```
-提示：已完成第 {N} 章翻译。
-建议执行术语清理，整理术语表（当前 {X} 条）。
-执行术语清理？[Y/n]
-```
-
-**用户选择**：
-- Y → 调用 `term-cleanup` skill 执行清理
-- n → 跳过，继续翻译
-
-**清理完成后**：自动继续翻译下一章
+翻译完成第 10、20、30... 章时，建议执行 `term-cleanup` skill 整理术语表。用户拒绝则跳过，继续下一章。
 
 ## 阶段三：后处理
 
-1. **合并章节**
-   ```bash
-   python3 {SCRIPTS_DIR}/merge_output.py "<项目路径>"
-   ```
+合并章节：
 
-2. 导出最终术语表供参考
+```bash
+python3 {SCRIPTS_DIR}/merge_output.py "<项目路径>"
+```
 
----
+制作 ePub：
+
+```bash
+python3 {SCRIPTS_DIR}/create_epub.py "<项目路径>/final/full_translation.md" -i images -o novel.epub
+python3 {SCRIPTS_DIR}/fix_epub.py novel.epub novel_final.epub
+```
+
+如需提取 Pixiv 封面：
+
+```bash
+python3 {SCRIPTS_DIR}/extract_covers.py "<series_id>"
+python3 {SCRIPTS_DIR}/download_covers.py "covers_<series_id>.json"
+```
 
 ## 随时可触发功能
 
 ### 切换模式
-```
-用户："切换到全自动模式" / "切换到询问模式"
-```
+
+用户说“切换到全自动模式”或“切换到询问模式”。
 
 ### 术语批量替换
+
 ```bash
 python3 {SCRIPTS_DIR}/batch_replace.py "<项目路径>" "<旧术语>" "<新术语>"
 ```
 
 ### 指定章节重译
-```
-用户："重新翻译第5章"
-执行：启动单章 sub-agent 重新翻译，覆盖原译文
-```
+
+重新启动单章 sub-agent，覆盖对应译文。
 
 ### 回退功能
+
 ```bash
 python3 {SCRIPTS_DIR}/rollback.py "<项目路径>" <章节号> --confirm
-```
-
----
-
-## 脚本说明
-
-| 脚本 | 功能 |
-|------|------|
-| init_project.py | 初始化项目目录和配置文件 |
-| segment_analyzer.py | 分析超长章节并生成分段映射 |
-| batch_replace.py | 术语批量替换 |
-| merge_output.py | 整合章节为单一文件 |
-| rollback.py | 回退到指定章节 |
-
----
-
-## 项目目录结构
-
-```
-{项目名}/
-├── config/
-│   ├── terms.yaml           # 术语表
-│   ├── term_notes.yaml      # 术语笔记
-│   ├── summary.yaml         # 摘要笔记
-│   ├── progress.yaml        # 进度追踪
-│   └── segment_map.yaml     # 分段映射（超长章节时生成）
-├── source/                  # 源章节文件
-├── output/                  # 翻译输出（统一 .md 格式）
-├── logs/
-└── final/
-    └── full_translation.md  # 合并后的完整译文
-```
-
----
-
-## 断点续传
-
-检测到 `progress.yaml` 中有已完成章节时：
-
-```
-检测到未完成的翻译任务：
-- 项目：xxx
-- 已完成：第1-15章
-- 待翻译：第16-271章
-
-继续上次任务？[Y/n]
 ```

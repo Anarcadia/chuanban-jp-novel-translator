@@ -7,10 +7,14 @@
 > - **Windows 用户**：所有文档命令以 `python3` 书写。若你的 Windows 上 `python3` 不在 PATH，请改用 `python` 或 `py -3`。脚本本身已用 `pathlib`，路径分隔符跨平台无碍。
 > - **首次部署后**：建议先跑 `python3 verify.py` 自检，确认包完整且脚本可执行。
 
+本次更新保留原有 Claude Code Skills 架构和 skill 名称，同时补入新版素材准备与 ePub 能力：可以直接读取 `.md`、`.txt`、`.epub` 小说文件，自动抽取章节、判断长度并把超长章节实际拆成翻译单元，然后写入 `source/` 和 `progress.yaml`。后续翻译仍沿用主调度 + 单章 sub-agent 严格串行执行的原有模式。
+
+建议精翻模型使用 `claude-opus-4.6`，日常翻译模型使用 `DeepSeek-v4-pro`。`DeepSeek-V4-Pro` 必须使用官方 API、官方源的第三方中转 API，或者 OpenRouter 提供的非 SiliconFlow 供应商源；否则容易在翻译过程中撞到审核，出现拒绝翻译的状况。其他模型不保证翻译质量，也不保证长篇串行流程稳定。
+
 ## 工作流概览
 
 ```
-1. chai-fen-sao-miao      (拆分章节)
+1. prepare_source / chai-fen-sao-miao (素材准备 / 拆分章节)
          ↓
 2. fanyi-xiaoshuo         (逐章翻译)
          ↓
@@ -30,7 +34,7 @@
 | Skill | 触发词 | 功能 |
 |-------|--------|------|
 | chai-fen-sao-miao | 拆分扫描、拆分章节 | 扫描小说结构并拆分章节 |
-| fanyi-xiaoshuo | 翻译小说、长篇翻译 | 主调度：逐章翻译+术语管理 |
+| fanyi-xiaoshuo | 翻译小说、长篇翻译 | 主调度：素材准备、逐章翻译、术语管理、断点续翻 |
 | fenbu-gaiyao | 分部概要、生成概要 | 每5段生成500字情节概括 |
 | riyu-xiaoshuo-runse | 润色、日语润色 | 主调度：审改分离的两轮润色 |
 | yi-wen-shen-yue | 审阅译文、翻译质检 | 主调度：三向比对+自动重译 |
@@ -62,6 +66,16 @@
 - **Sub-agent**：完成实际工作，返回简短确认
 
 **优势**：主线上下文消耗减少 80%+，可支持超长篇翻译
+
+### 新版素材准备
+
+如果小说原文还没有拆成章节，推荐先运行：
+
+```bash
+python3 scripts/prepare_source.py "<项目路径>" "<小说文件>" --overwrite
+```
+
+支持 `.md`、`.markdown`、`.txt`、`.epub`。脚本会自动抽取章节、估算长度、实际拆分超长章节，并更新 `config/progress.yaml` 与 `config/segment_map.yaml`。如果已经有拆好的章节文件，也可以继续使用旧流程，把章节放入 `source/`。
 
 ### 润色：审改分离
 
