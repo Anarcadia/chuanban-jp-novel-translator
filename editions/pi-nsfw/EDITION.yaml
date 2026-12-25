@@ -1,0 +1,6 @@
+id: pi-nsfw
+name: "Pi NSFW 版（特种文风 / 深度改写扩展位）"
+status: reserved
+recommended: false
+workspace_dir: ".pi"
+summary: "面向特种题材与 6 步审改分离（1A～3B）深度风格改写的 Pi 进阶版预留空位；当前公开主仓仅保留结构占位，不含敏感提示词。"

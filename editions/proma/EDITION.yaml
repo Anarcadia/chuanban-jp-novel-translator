@@ -1,0 +1,6 @@
+id: proma
+name: "Proma 版（历史兼容预留位）"
+status: reserved
+recommended: false
+workspace_dir: ".proma"
+summary: "面向 Proma 工作区的历史版本预留空位；当前主推已迁移至 Antigravity 主干版与 Pi 独立完整版。"

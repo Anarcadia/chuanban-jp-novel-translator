@@ -1,0 +1,6 @@
+id: claude-code
+name: "Claude Code 版（预留空位）"
+status: reserved
+recommended: false
+workspace_dir: ".claude"
+summary: "面向 Anthropic Claude Code 原生 Task / Subagent 编排协议的适配版预留空位（待发布）。"

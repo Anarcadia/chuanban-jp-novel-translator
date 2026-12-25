@@ -1,0 +1,6 @@
+# Pi 工作区全局默认初始化偏好（由 novel-translate-setup 安装向导写入）
+# 每次通过 init_project.py 新建小说翻译项目时，都会自动继承以下默认设置。
+platform: "pi"
+default_preset: "refined"       # refined（日语精翻版） | fast（快速翻译版）
+default_work_mode: "询问模式"    # 询问模式 | 全自动模式
+enable_stage4_rewriter: false   # true 时启用 3+1 中的 +1 专属文风改写环节（polished/ -> final/）

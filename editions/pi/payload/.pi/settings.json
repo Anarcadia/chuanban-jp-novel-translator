@@ -1,0 +1,5 @@
+{
+  "defaultProvider": "{{PI_DEFAULT_PROVIDER}}",
+  "defaultModel": "{{PI_ORCHESTRATOR_MODEL_ID}}",
+  "defaultThinkingLevel": "medium"
+}

@@ -1,0 +1,87 @@
+# Pi 原生翻译流水线 · 3+1 Profile 与可配置三级容灾模型模板
+# ====================================================================
+# 本文件隶属 {{WORKSPACE_ROOT}}/.pi/ 独立工作流体系。
+# init_project.py 初始化项目时会自动复制本文件到 {项目}/config/pi_worker_models.yaml。
+#
+# ⚠️ 说明：
+# 1. 所有模型 ID 均使用用户在 Pi 中配置的 `<provider>/<model>` 标识（可运行 `pi models` 查看）。
+# 2. 支持「日语精翻版 (refined)」与「快速翻译版 (fast)」两套默认预设，由 novel-translate-setup 初始化固化；
+#    对话中说“改成快速翻译版”或“改成日语精翻版”可随时按项目切换。
+# 3. 保留 Pi 独有的 1/4 分批游标（TRANSLATION_CURSOR）、二审 2 单元游标（ERSHEN_CURSOR）与三级模型容灾链。
+
+active_preset: "refined" # refined（日语精翻版） | fast（快速翻译版）
+
+orchestrator:
+  default_model: "{{PI_ORCHESTRATOR_MODEL}}"
+  default_thinking: "medium"
+  inherit_user_override: true
+
+presets:
+  refined:
+    label: "日语精翻版"
+    writer: "{{PI_WRITER_MODEL}}"
+    reviewer: "{{PI_REVIEWER_MODEL}}"
+    applier: "{{PI_WRITER_MODEL}}"
+  fast:
+    label: "快速翻译版"
+    writer: "{{PI_WRITER_MODEL}}"
+    reviewer: "{{PI_FAST_REVIEWER_MODEL}}"
+    applier: "{{PI_WRITER_MODEL}}"
+
+fanyi_xiaoshuo_worker:
+  stage: "1_initial_translation"
+  agent_profile: "pi-trans-writer"
+  batch_policy: "quarter_chapter"
+  pi_model: "{{PI_WRITER_MODEL}}"
+  pi_fallback_model: "{{PI_WRITER_FALLBACK_MODEL}}"
+  pi_explicit_fallback: "{{PI_WRITER_EXPLICIT_FALLBACK}}"
+  pi_thinking: "medium"
+
+term_cleanup:
+  stage: "1_term_cleanup"
+  agent_profile: "pi-trans-writer"
+  pi_model: "{{PI_WRITER_MODEL}}"
+  pi_fallback_model: "{{PI_WRITER_FALLBACK_MODEL}}"
+  pi_thinking: "medium"
+
+runse_yishen:
+  stage: "2_review"
+  agent_profile: "pi-trans-reviewer"
+  pi_model: "{{PI_REVIEWER_MODEL}}" # 快速翻译版: "{{PI_FAST_REVIEWER_MODEL}}"
+  pi_fallback_model: "{{PI_REVIEWER_FALLBACK_MODEL}}"
+  pi_explicit_fallback: "{{PI_REVIEWER_EXPLICIT_FALLBACK}}"
+  pi_thinking: "medium"
+
+runse_ershen:
+  stage: "3_apply_edits"
+  agent_profile: "pi-trans-applier"
+  batch_policy: "2_issue_units"
+  pi_model: "{{PI_WRITER_MODEL}}"
+  pi_fallback_model: "{{PI_WRITER_FALLBACK_MODEL}}"
+  pi_explicit_fallback: "{{PI_WRITER_EXPLICIT_FALLBACK}}"
+  pi_thinking: "medium"
+
+shenyue_jiance:
+  stage: "2_qa_review"
+  agent_profile: "pi-trans-reviewer"
+  pi_model: "{{PI_REVIEWER_MODEL}}" # 快速翻译版: "{{PI_FAST_REVIEWER_MODEL}}"
+  pi_fallback_model: "{{PI_REVIEWER_FALLBACK_MODEL}}"
+  pi_explicit_fallback: "{{PI_REVIEWER_EXPLICIT_FALLBACK}}"
+  pi_thinking: "medium"
+
+shenyue_chongyi:
+  stage: "1_qa_retranslate"
+  agent_profile: "pi-trans-writer"
+  pi_model: "{{PI_WRITER_MODEL}}"
+  pi_fallback_model: "{{PI_WRITER_FALLBACK_MODEL}}"
+  pi_explicit_fallback: "{{PI_WRITER_EXPLICIT_FALLBACK}}"
+  pi_thinking: "medium"
+
+# +1 预留槽位：专属文风改写角色（默认关闭，不进入流程；可通过 novel-translate-setup 提供对照样本定制激活）
+stage4_stylistic_rewriter:
+  stage: "4_hidden_rewrite_reserved"
+  status: "reserved"
+  enabled: false
+  agent_profile: null
+  pi_model: null
+  note: "3+1 第四步专属文风改写预留栏位（默认关闭）；可通过 novel-translate-setup 提供原文与改写终稿样本定制激活，或关注独立 pi-nsfw 版位。"

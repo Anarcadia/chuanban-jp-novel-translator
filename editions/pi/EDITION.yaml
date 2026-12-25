@@ -1,0 +1,6 @@
+id: pi
+name: "Pi Coding Agent 版（完整独立版）"
+status: ready
+recommended: false
+workspace_dir: ".pi"
+summary: "面向 Pi Coding Agent 的完整独立工作流：采用 Pi 原生 subagent 并发池、1/4 分批游标断点续传（TRANSLATION_CURSOR）、二审 2 问题单元原地 edit 游标（ERSHEN_CURSOR）与可配置三级模型容灾链。"

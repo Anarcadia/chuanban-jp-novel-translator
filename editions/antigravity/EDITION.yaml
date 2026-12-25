@@ -1,0 +1,6 @@
+id: antigravity
+name: "Google Antigravity 版（主干推荐）"
+status: ready
+recommended: true
+workspace_dir: ".agents"
+summary: "项目默认主干推荐版：基于 Antigravity 原生 invoke_subagent 精确模型锁模的 3+1 编排流水线（含日语精翻版 / 快速翻译版双预设、主控译名监督与返场查重、用户指定永久保护及可选 +1 专属文风定制）。"

@@ -1,0 +1,86 @@
+# Antigravity 常规翻译子集 · 3+1 Profile 与精确模型预设配置模板
+# ====================================================================
+# 本文件隶属 {{WORKSPACE_ROOT}}/.agents/ 常规翻译子集体系。
+# init_project.py 初始化项目时会自动复制本文件到 {项目}/config/agy_worker_models.yaml。
+#
+# ⚠️ 核心调度原则：
+# 1. 定位为轻量、无兜底的常规轻小说翻译流程（3+1 架构：3 个标准流程角色 + 1 个预留改写槽位）。
+# 2. 统一通过原生 invoke_subagent 精确传入 Model 枚举 ID，不再依赖主会话 inherit 绑定：
+#    - 日语精翻版（refined，默认）：
+#        ① 初翻 agy-trans-writer    → "Gemini Helium (High)"（可选 "Gemini Hydrogen (High)"）
+#        ② 一审 agy-trans-reviewer  → "Gemini Carbon (Medium)"
+#        ③ 二审 agy-trans-applier   → "Gemini Helium (Medium)"
+#    - 快速翻译版（fast）：
+#        ① 初翻 agy-trans-writer    → "Gemini Helium (High)"（可选 "Gemini Hydrogen (High)"）
+#        ② 一审 agy-trans-reviewer  → "Gemini Neon (High)"
+#        ③ 二审 agy-trans-applier   → "Gemini Helium (Medium)"
+#    - ④ 隐藏改写角色（stage4_stylistic_rewriter，预留栏位）：
+#        专为特种文风与 R18 场景设计，面向特种文风或个人专属文风定制；
+#        当前 Antigravity 标准版仅预留此栏位与说明，不做具体定义，不进入标准版流程（默认关闭，可通过安装引导定制激活或使用 Pi 版本）。
+# 3. 对话切换规则：用户说出「改成快速翻译版 / 切换快速翻译版 / 用快速翻译版」时，将 active_preset 切为 "fast"；
+#    说出「改成日语精翻版 / 切回精翻版」时切回 "refined"；说出「初翻用 Hydrogen」时可将初翻模型切为 "Gemini Hydrogen (High)"。
+
+active_preset: "refined" # refined（日语精翻版，默认） | fast（快速翻译版）
+
+presets:
+  refined:
+    label: "日语精翻版"
+    writer: "Gemini Helium (High)"
+    writer_optional: "Gemini Hydrogen (High)"
+    reviewer: "Gemini Carbon (Medium)"
+    applier: "Gemini Helium (Medium)"
+  fast:
+    label: "快速翻译版"
+    writer: "Gemini Helium (High)"
+    writer_optional: "Gemini Hydrogen (High)"
+    reviewer: "Gemini Neon (High)"
+    applier: "Gemini Helium (Medium)"
+
+# 当前生效任务映射（默认对应 refined；切换 preset 时按上方 presets 同步覆盖 invoke_subagent 的 Model）
+fanyi_xiaoshuo_worker:
+  stage: "1_initial_translation"
+  agent_profile: "agy-trans-writer"
+  runner: "invoke_subagent"
+  model: "Gemini Helium (High)" # 可选: "Gemini Hydrogen (High)"
+  write_policy: "single_write"
+
+term_cleanup:
+  stage: "1_term_cleanup"
+  agent_profile: "agy-trans-writer"
+  runner: "invoke_subagent"
+  model: "Gemini Helium (High)" # 可选: "Gemini Hydrogen (High)"
+
+runse_yishen:
+  stage: "2_review"
+  agent_profile: "agy-trans-reviewer"
+  runner: "invoke_subagent"
+  model: "Gemini Carbon (Medium)" # 快速翻译版: "Gemini Neon (High)"
+
+runse_ershen:
+  stage: "3_apply_edits"
+  agent_profile: "agy-trans-applier"
+  runner: "invoke_subagent"
+  model: "Gemini Helium (Medium)"
+  write_policy: "single_write"
+
+shenyue_jiance:
+  stage: "2_qa_review"
+  agent_profile: "agy-trans-reviewer"
+  runner: "invoke_subagent"
+  model: "Gemini Carbon (Medium)" # 快速翻译版: "Gemini Neon (High)"
+
+shenyue_chongyi:
+  stage: "1_qa_retranslate"
+  agent_profile: "agy-trans-writer"
+  runner: "invoke_subagent"
+  model: "Gemini Helium (High)" # 可选: "Gemini Hydrogen (High)"
+
+# +1 预留槽位：隐藏改写角色（当前 Antigravity 标准版不做定义、不进入流程）
+stage4_stylistic_rewriter:
+  stage: "4_hidden_rewrite_reserved"
+  status: "reserved_decoupled_to_pi"
+  enabled: false
+  agent_profile: null
+  runner: null
+  model: null
+  note: "早期流程隐藏改写角色预留栏位（特种文风 / R18 场景），面向特种文风或个人专属文风定制；当前 Antigravity 标准版不做定义，不进入流程。"
