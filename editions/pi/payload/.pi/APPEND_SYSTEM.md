@@ -13,7 +13,7 @@
 | Subagent (`agent`) | 角色定位 | `#1` 主选 (`pi_model`) | `#2` 自动互备 (`pi_fallback_model`) | `#3` 主进程显式兜底（基于磁盘游标或状态复核） | 工具白名单 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **`pi-trans-writer`** | ① 初译与重写执行官（初译 1/4 游标、质检重译、术语精简） | `{{PI_WRITER_MODEL}}` (`medium`) | `{{PI_WRITER_FALLBACK_MODEL}}` (`medium`) | `{{PI_WRITER_EXPLICIT_FALLBACK}}` (`low`) | `read, write, edit, grep, find, ls` |
-| **`pi-trans-reviewer`** | ② 多维审译与批注官（润色一审 5 轮 7 维、三向检测） | 精翻版 `{{PI_REVIEWER_MODEL}}` / 快速版 `{{PI_FAST_REVIEWER_MODEL}}` | `{{PI_REVIEWER_FALLBACK_MODEL}}` | `{{PI_REVIEWER_EXPLICIT_FALLBACK}}` | `read, write, grep, find, ls`（无 `edit`/`bash`） |
+| **`pi-trans-reviewer`** | ② 多维审译与批注官（润色一审 5 轮 7 维、三向检测） | 精翻版 `{{PI_REVIEWER_MODEL}}` / 快速版 `{{PI_FAST_REVIEWER_MODEL}}` | `{{PI_REVIEWER_FALLBACK_MODEL}}` | `{{PI_REVIEWER_EXPLICIT_FALLBACK}}` | `read, write, edit, grep, find, ls`（`edit` 仅限后置标点自查更新 `review/`，无 `bash`） |
 | **`pi-trans-applier`** | ③ 批注整合执行官（润色二审 2 单元/批游标） | `{{PI_WRITER_MODEL}}` (`medium`) | `{{PI_WRITER_FALLBACK_MODEL}}` (`medium`) | `{{PI_WRITER_EXPLICIT_FALLBACK}}` (`low`) | `read, write, edit, grep, find, ls` |
 | **`pi-trans-rewriter`** | ④ 专属文风改写（`+1` 预留位，默认关闭） | *定制激活后启用* | — | — | `read, write, grep, find, ls` |
 
